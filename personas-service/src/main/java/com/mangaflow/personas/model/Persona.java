@@ -29,13 +29,16 @@ public class Persona {
     private String correo;
 
     @NotBlank(message = "El teléfono es obligatorio")
-    @Pattern(regexp = "^[0-9]{8,12}$", message = "El teléfono debe tener entre 8 y 12 números")
+    @Pattern(regexp = "^[0-9+\\s-]{8,20}$", message = "El teléfono debe tener entre 8 y 20 caracteres válidos")
     @Column(nullable = false)
     private String telefono;
 
     @NotBlank(message = "La dirección es obligatoria")
     @Column(nullable = false)
     private String direccion;
+
+    @Column(name = "foto_perfil", length = 500)
+    private String fotoPerfil;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

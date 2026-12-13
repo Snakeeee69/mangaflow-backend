@@ -1,17 +1,22 @@
 package com.mangaflow.personas.controller;
 
+import com.mangaflow.personas.dto.ActualizarPerfilRequest;
 import com.mangaflow.personas.dto.PersonaRequest;
 import com.mangaflow.personas.dto.PersonaResponse;
 import com.mangaflow.personas.model.Rol;
 import com.mangaflow.personas.service.PersonaService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -66,6 +71,30 @@ public class PersonaController {
             @Valid @RequestBody PersonaRequest request
     ) {
         return ResponseEntity.ok(personaService.actualizar(id, request));
+    }
+
+    @PatchMapping("/{id}/perfil")
+    @Operation(summary = "Actualizar perfil de usuario", description = "Actualiza nombre, teléfono y dirección desde la cuenta del usuario.")
+    @ApiResponse(responseCode = "200", description = "Perfil actualizado correctamente")
+    @ApiResponse(responseCode = "404", description = "No se encontró el usuario")
+    public ResponseEntity<PersonaResponse> actualizarPerfil(
+            @PathVariable Long id,
+            @Valid @RequestBody ActualizarPerfilRequest request
+    ) {
+        return ResponseEntity.ok(personaService.actualizarPerfil(id, request));
+    }
+
+    @PostMapping(value = "/{id}/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Subir foto de perfil", description = "Permite subir una imagen de perfil desde Swagger UI o el frontend para una persona existente.")
+    @ApiResponse(responseCode = "200", description = "Foto de perfil subida correctamente")
+    @ApiResponse(responseCode = "400", description = "Archivo inválido o no es una imagen")
+    @ApiResponse(responseCode = "404", description = "No se encontró el usuario")
+    public ResponseEntity<PersonaResponse> subirFotoPerfil(
+            @PathVariable Long id,
+            @Parameter(description = "Archivo de imagen (JPG, PNG, WEBP)", content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE))
+            @RequestPart("archivo") MultipartFile archivo
+    ) {
+        return ResponseEntity.ok(personaService.subirFotoPerfil(id, archivo));
     }
 
     @DeleteMapping("/{id}")

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
 
   frontend:
@@ -163,3 +161,18 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
       - CATALOGO_SERVICE_URL=http://catalogo-service:8083
       - PERSONAS_SERVICE_URL=http://personas-service:8081
+
+  formularios-service:
+    build: ./formularios-service
+    container_name: mangaflow-formularios
+    ports:
+      - "8089:8089"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx256m -Xms128m
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/mangaflow_formularios_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/

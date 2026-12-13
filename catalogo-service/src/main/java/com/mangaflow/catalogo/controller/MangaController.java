@@ -5,13 +5,16 @@ import com.mangaflow.catalogo.dto.MangaResponse;
 import com.mangaflow.catalogo.service.MangaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -58,6 +61,21 @@ public class MangaController {
     })
     public ResponseEntity<MangaResponse> crear(@Valid @RequestBody MangaRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(mangaService.crear(request));
+    }
+
+    @PostMapping(value = "/{id}/imagen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Subir imagen de portada", description = "Permite subir una imagen de portada desde Swagger UI o el panel Admin para un manga existente.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Portada actualizada correctamente"),
+        @ApiResponse(responseCode = "400", description = "El archivo enviado no es una imagen válida"),
+        @ApiResponse(responseCode = "404", description = "No se encontró el manga")
+    })
+    public ResponseEntity<MangaResponse> subirPortada(
+            @Parameter(description = "ID único del manga", example = "1") @PathVariable Long id,
+            @Parameter(description = "Archivo de imagen (JPG, PNG, WEBP)", content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE))
+            @RequestPart("archivo") MultipartFile archivo
+    ) {
+        return ResponseEntity.ok(mangaService.subirPortada(id, archivo));
     }
 
     @PutMapping("/{id}")

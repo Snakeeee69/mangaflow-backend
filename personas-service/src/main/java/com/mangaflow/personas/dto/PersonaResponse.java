@@ -14,6 +14,7 @@ public class PersonaResponse {
     private String correo;
     private String telefono;
     private String direccion;
+    private String fotoPerfil;
     private Rol rol;
     private Boolean activo;
 }

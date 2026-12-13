@@ -40,10 +40,14 @@ public class GatewaySecurityConfig {
                         .path("/mangas/auth", "/mangas/auth/**")
                         .uri("lb://auth-service"))
                 .route("personas-service", r -> r
-                        .path("/mangas/personas", "/mangas/personas/**")
+                        .path("/mangas/personas", "/mangas/personas/**", "/uploads/personas/**")
                         .uri("lb://personas-service"))
                 .route("catalogo-service", r -> r
-                        .path("/mangas/catalogo", "/mangas/catalogo/**")
+                        .path("/mangas/catalogo", "/mangas/catalogo/**",
+                              "/mangas/noticias", "/mangas/noticias/**",
+                              "/mangas/comunidad", "/mangas/comunidad/**",
+                              "/mangas/pko", "/mangas/pko/**",
+                              "/uploads/catalogo/**")
                         .uri("lb://catalogo-service"))
                 .route("inventario-service", r -> r
                         .path("/mangas/inventario", "/mangas/inventario/**")
@@ -60,6 +64,9 @@ public class GatewaySecurityConfig {
                 .route("descuentos-service", r -> r
                         .path("/mangas/descuentos", "/mangas/descuentos/**")
                         .uri("lb://descuentos-service"))
+                .route("formularios-service", r -> r
+                        .path("/mangas/formularios", "/mangas/formularios/**")
+                        .uri("lb://formularios-service"))
                 .build();
     }
 
@@ -111,6 +118,8 @@ public class GatewaySecurityConfig {
 
                 String rol = claims.get("rol", String.class);
                 String correo = claims.getSubject();
+                Object personaIdObj = claims.get("personaId");
+                String personaId = personaIdObj != null ? String.valueOf(personaIdObj) : "";
 
                 if (requiereRolAdminOStaff(path, method)
                         && !"ADMINISTRADOR".equals(rol)
@@ -121,6 +130,7 @@ public class GatewaySecurityConfig {
                 ServerHttpRequest mutatedRequest = request.mutate()
                         .header("X-User-Email", correo != null ? correo : "")
                         .header("X-User-Role", rol != null ? rol : "")
+                        .header("X-User-PersonaId", personaId)
                         .build();
 
                 return chain.filter(exchange.mutate().request(mutatedRequest).build());
@@ -142,10 +152,21 @@ public class GatewaySecurityConfig {
         if (path.matches("^/mangas/personas/\\d+/existe$") && method == HttpMethod.GET) {
             return true;
         }
-        if (path.startsWith("/mangas/catalogo") && method == HttpMethod.GET) {
+        if ((path.startsWith("/mangas/catalogo")
+                || path.startsWith("/mangas/noticias")
+                || path.startsWith("/mangas/comunidad")) && method == HttpMethod.GET) {
+            return true;
+        }
+        if (path.startsWith("/mangas/pko") && method == HttpMethod.POST) {
             return true;
         }
         if (path.startsWith("/mangas/inventario") && method == HttpMethod.GET) {
+            return true;
+        }
+        if (path.startsWith("/uploads/") && method == HttpMethod.GET) {
+            return true;
+        }
+        if (path.startsWith("/mangas/formularios") && method == HttpMethod.POST) {
             return true;
         }
         return path.contains("/v3/api-docs") || path.contains("/swagger-ui");
@@ -155,13 +176,26 @@ public class GatewaySecurityConfig {
         if (path.startsWith("/mangas/auth")
                 && !path.equals("/mangas/auth/login")
                 && !path.equals("/mangas/auth/registrar")
-                && !path.equals("/mangas/auth/register")) {
+                && !path.equals("/mangas/auth/register")
+                && !path.equals("/mangas/auth/validar")) {
             return true;
         }
         if (path.startsWith("/mangas/personas") && method == HttpMethod.DELETE) {
             return true;
         }
-        return path.startsWith("/mangas/catalogo") && method != HttpMethod.GET;
+        if (path.startsWith("/mangas/catalogo") && method != HttpMethod.GET) {
+            return true;
+        }
+        if (path.startsWith("/mangas/noticias") && method != HttpMethod.GET) {
+            if (path.matches("^/mangas/noticias/\\d+/comentarios$") && method == HttpMethod.POST) {
+                return false;
+            }
+            return true;
+        }
+        if (path.equals("/mangas/formularios/mis-mensajes") && method == HttpMethod.GET) {
+            return false;
+        }
+        return path.startsWith("/mangas/formularios") && method != HttpMethod.POST;
     }
 
     private Mono<Void> responderError(ServerWebExchange exchange, HttpStatus status, String mensaje) {
@@ -172,4 +206,3 @@ public class GatewaySecurityConfig {
         return exchange.getResponse().writeWith(Mono.just(buffer));
     }
 }
-
